@@ -134,6 +134,42 @@ window.UiRenderer = {
     return injected;
   },
 
+  injectTopCardExperience(username, data) {
+    if (!data) return false;
+    
+    // Find the Contact info link which is predictably present in the Top Card
+    const contactInfoLinks = Array.from(document.querySelectorAll('a')).filter(a => a.textContent.includes('Contact info'));
+    if (!contactInfoLinks.length) return false;
+    
+    // Usually the first one is the main top card contact info
+    const contactInfoLink = contactInfoLinks[0];
+    const container = contactInfoLink.closest('div'); // This div holds the location span and the contact info a tag
+    if (!container) return false;
+    
+    // Check if we already injected our custom div next to this container
+    const nextSibling = container.nextElementSibling;
+    if (nextSibling && nextSibling.classList.contains('lec-top-card-exp')) {
+      if (nextSibling.dataset.username === username) return true;
+      nextSibling.remove();
+    }
+    
+    const expDiv = document.createElement('div');
+    expDiv.className = 'lec-top-card-exp';
+    expDiv.dataset.username = username;
+    
+    // Match LinkedIn's native font styles for the top card (1.4rem = 14px, typically t-black--light)
+    expDiv.style.cssText = 'display: flex; align-items: center; padding-top: 4px; color: rgba(0,0,0,0.6); font-size: 1.4rem;';
+    
+    const svgIcon = `<svg style="width:16px;height:16px;margin-right:4px;color:rgba(0,0,0,0.6);" viewBox="0 0 24 24" fill="currentColor"><path d="M18 13c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm1.65 7.35l-2.15-2.15V14h1v1.79l1.85 1.85-.7.71zM18 11c1.49 0 2.87.47 4 1.26V8c0-1.11-.89-2-2-2h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2v11c0 1.11.89 2 2 2h8.15c-.09-.32-.15-.65-.15-1 0-3.87 3.13-7 7-7zm-8-7h4v2h-4V4z"></path></svg>`;
+    
+    const formattedText = `Total Experience: ${data.years} years ${data.months} months`;
+    
+    expDiv.innerHTML = `${svgIcon}<span style="font-weight: 400; line-height: 1.5;">${formattedText}</span><span aria-hidden="true" style="margin-left: 4px;">·</span>`;
+    
+    container.after(expDiv);
+    return true;
+  },
+  
   showSuccessToast(data) {
     let toast = document.getElementById('lec-toast');
     if (toast) toast.remove();

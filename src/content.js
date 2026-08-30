@@ -70,7 +70,9 @@
     injectionInterval = setInterval(() => {
       let injected = false;
       if (cachedData) {
-        injected = UiRenderer.injectCachedExperience(username, cachedData);
+        const injectedExp = UiRenderer.injectCachedExperience(username, cachedData);
+        const injectedTopCard = UiRenderer.injectTopCardExperience(username, cachedData);
+        injected = injectedExp || injectedTopCard; // The interval keeps polling to ensure both stay injected if React removes them
       } else {
         injected = UiRenderer.injectCalculateButton(username);
       }
