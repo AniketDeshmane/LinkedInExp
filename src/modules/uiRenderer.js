@@ -148,5 +148,61 @@ window.UiRenderer = {
     setTimeout(() => {
       if (toast) toast.remove();
     }, 8000);
+  },
+  
+  setupDropdownObserver(username) {
+    if (this._dropdownObserver) {
+      this._dropdownObserver.disconnect();
+    }
+    
+    this._dropdownObserver = new MutationObserver(() => {
+      // Find the active dropdowns
+      const dropdowns = document.querySelectorAll('.artdeco-dropdown__content, .artdeco-dropdown-content');
+      for (const dropdown of dropdowns) {
+        const text = dropdown.textContent || '';
+        // Identify the profile action dropdown by looking for 'Save to PDF' or 'About this member'
+        if (text.includes('Save to PDF') || text.includes('About this member')) {
+          const ul = dropdown.querySelector('ul');
+          if (ul) {
+            const existingLi = ul.querySelector('.lec-dropdown-item');
+            if (existingLi) {
+              if (existingLi.dataset.username === username) continue;
+              existingLi.remove(); // Remove old profile's button
+            }
+            
+            const li = document.createElement('li');
+            li.className = 'lec-dropdown-item';
+            li.dataset.username = username;
+            
+            // Replicate LinkedIn's exact item styling
+            li.style.cssText = 'display: flex; align-items: center; cursor: pointer; padding: 10px 16px; color: rgba(0,0,0,0.6); font-weight: 600; font-size: 1.4rem; transition: background-color 0.15s;';
+            li.addEventListener('mouseenter', () => li.style.backgroundColor = '#f3f6f8');
+            li.addEventListener('mouseleave', () => li.style.backgroundColor = 'transparent');
+            
+            li.innerHTML = `
+              <div style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 12px; color: rgba(0,0,0,0.6);">
+                <svg viewBox="0 0 24 24" fill="currentColor" style="width: 24px; height: 24px;">
+                  <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"></path>
+                </svg>
+              </div>
+              <span>Calculate total experience</span>
+            `;
+            
+            li.addEventListener('click', async (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              li.querySelector('span').textContent = 'Loading...';
+              await LecStorage.setAutoCalculateIntent(username);
+              window.location.href = window.location.origin + '/in/' + username + '/details/experience/';
+            });
+            
+            // User requested to add it to the FIRST position
+            ul.insertBefore(li, ul.firstChild);
+          }
+        }
+      }
+    });
+    
+    this._dropdownObserver.observe(document.body, { childList: true, subtree: true });
   }
 };

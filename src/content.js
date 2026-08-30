@@ -61,6 +61,9 @@
       }, 250);
     }
     
+    // Set up observer to inject into the "More" 3-dot dropdown when it opens
+    UiRenderer.setupDropdownObserver(username);
+    
     // Attempt injection persistently because LinkedIn lazy-loads the DOM
     if (injectionInterval) clearInterval(injectionInterval);
     
