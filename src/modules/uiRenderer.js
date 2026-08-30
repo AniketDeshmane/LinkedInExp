@@ -88,12 +88,12 @@ window.UiRenderer = {
     if (anchors) {
       const { btnContainer, rowContainer } = anchors;
       
-      const existingBtn = btnContainer.querySelector('.lec-action-btn-exp');
+      let existingBtn = btnContainer.querySelector('.lec-action-btn-exp');
       if (existingBtn) {
-        if (existingBtn.dataset.username === username) {
-          return true; // Already injected for THIS user
+        if (existingBtn.dataset.username === username && existingBtn.dataset.type === 'calculate') {
+          return true; // Already injected for THIS user and in correct state
         }
-        // Cleanup old user's UI
+        // Cleanup old state or old user's UI
         existingBtn.remove();
         const oldRow = rowContainer.querySelector('.lec-total-row');
         if (oldRow) oldRow.remove();
@@ -104,6 +104,7 @@ window.UiRenderer = {
       const btn = document.createElement('button');
       btn.className = 'lec-action-btn-exp';
       btn.dataset.username = username;
+      btn.dataset.type = 'calculate';
       btn.style.cssText = 'display: flex; align-items: center; gap: 4px; padding: 6px 16px; border-radius: 9999px; border: 1px solid #0a66c2; color: #0a66c2; font-weight: 600; font-size: 14px; background: transparent; cursor: pointer; margin-left: 12px; transition: background-color 0.2s; margin-left: auto;';
       
       btn.addEventListener('mouseenter', () => btn.style.backgroundColor = '#f0f7fe');
@@ -182,17 +183,19 @@ window.UiRenderer = {
         existingRow.remove(); // Cleanup old user's UI
       }
       
-      // Cleanup UI from previous profiles (SPA navigations)
-      const existingBtn = btnContainer.querySelector('.lec-action-btn-exp');
-      if (existingBtn && existingBtn.dataset.username !== username) {
+      // Cleanup UI from previous profiles (SPA navigations) or old states
+      let existingBtn = btnContainer.querySelector('.lec-action-btn-exp');
+      if (existingBtn && (existingBtn.dataset.username !== username || existingBtn.dataset.type !== 'recalculate')) {
         existingBtn.remove();
+        existingBtn = null;
       }
       
       // 1. Inject the button if not present
-      if (!btnContainer.querySelector('.lec-action-btn-exp')) {
+      if (!existingBtn) {
         const btn = document.createElement('button');
         btn.className = 'lec-action-btn-exp';
         btn.dataset.username = username;
+        btn.dataset.type = 'recalculate';
         btn.style.cssText = 'display: flex; align-items: center; gap: 4px; padding: 6px 16px; border-radius: 9999px; border: 1px solid #0a66c2; color: #0a66c2; font-weight: 600; font-size: 14px; background: transparent; cursor: pointer; margin-left: 12px; transition: background-color 0.2s; margin-left: auto;';
         
         btn.addEventListener('mouseenter', () => btn.style.backgroundColor = '#f0f7fe');

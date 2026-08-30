@@ -20,12 +20,27 @@
   }
 
   let injectionInterval = null;
+  let currentStorageListener = null;
 
   async function handleMainProfilePage(username) {
     log('On main profile page for:', username);
     
     // Check if we have cached data
-    const cachedData = await LecStorage.getExperience(username);
+    let cachedData = await LecStorage.getExperience(username);
+    
+    // Listen for storage changes to instantly update UI after a background calculation
+    if (currentStorageListener) {
+      chrome.storage.onChanged.removeListener(currentStorageListener);
+    }
+    
+    currentStorageListener = (changes, namespace) => {
+      if (namespace === 'local' && changes[`lec_exp_${username}`]) {
+        cachedData = changes[`lec_exp_${username}`].newValue;
+        log('Cache dynamically updated from background fetch!', cachedData);
+        UiRenderer.setupDropdownObserver(username, !!cachedData);
+      }
+    };
+    chrome.storage.onChanged.addListener(currentStorageListener);
     
     // Set up observer to inject into the "More" 3-dot dropdown when it opens
     UiRenderer.setupDropdownObserver(username, !!cachedData);
@@ -55,8 +70,21 @@
     log('On details page for:', username);
     
     // 1. First, setup a UI rendering loop for the details page
-    const renderUi = async () => {
-      const cachedData = await LecStorage.getExperience(username);
+    let cachedData = await LecStorage.getExperience(username);
+    
+    if (currentStorageListener) {
+      chrome.storage.onChanged.removeListener(currentStorageListener);
+    }
+    
+    currentStorageListener = (changes, namespace) => {
+      if (namespace === 'local' && changes[`lec_exp_${username}`]) {
+        cachedData = changes[`lec_exp_${username}`].newValue;
+        log('Cache dynamically updated from background fetch on details page!');
+      }
+    };
+    chrome.storage.onChanged.addListener(currentStorageListener);
+    
+    const renderUi = () => {
       if (cachedData) {
         UiRenderer.injectCachedExperience(username, cachedData);
       } else {
