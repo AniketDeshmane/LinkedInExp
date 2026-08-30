@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "LinkedIn Experience Calculator",
+  "description": "Calculates total cumulative work experience and career start date for any LinkedIn profile, with overlapping-role deduplication.",
+  "version": "1.1.0",
+  "permissions": [
+    "activeTab",
+    "cookies",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.linkedin.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.linkedin.com/in/*",
+        "https://www.linkedin.com/in/*/",
+        "https://www.linkedin.com/in/*/details/experience/*"
+      ],
+      "css": [
+        "styles/injected.css"
+      ],
+      "js": [
+        "src/utils/dateParser.js",
+        "src/utils/intervalEngine.js",
+        "src/modules/storage.js",
+        "src/modules/domScraper.js",
+        "src/modules/uiRenderer.js",
+        "src/modules/observer.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {}
+}
