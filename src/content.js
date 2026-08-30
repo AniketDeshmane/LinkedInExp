@@ -29,18 +29,24 @@
     let cachedData = await LecStorage.getExperience(username);
     
     // Listen for storage changes to instantly update UI after a background calculation
-    if (currentStorageListener) {
-      chrome.storage.onChanged.removeListener(currentStorageListener);
-    }
-    
-    currentStorageListener = (changes, namespace) => {
-      if (namespace === 'local' && changes[`lec_exp_${username}`]) {
-        cachedData = changes[`lec_exp_${username}`].newValue;
-        log('Cache dynamically updated from background fetch!', cachedData);
-        UiRenderer.setupDropdownObserver(username, !!cachedData);
+    try {
+      if (currentStorageListener) {
+        chrome.storage.onChanged.removeListener(currentStorageListener);
       }
-    };
-    chrome.storage.onChanged.addListener(currentStorageListener);
+      
+      currentStorageListener = (changes, namespace) => {
+        if (namespace === 'local' && changes[`lec_exp_${username}`]) {
+          cachedData = changes[`lec_exp_${username}`].newValue;
+          log('Cache dynamically updated from background fetch!', cachedData);
+          UiRenderer.setupDropdownObserver(username, !!cachedData);
+        }
+      };
+      if (chrome.runtime?.id) {
+        chrome.storage.onChanged.addListener(currentStorageListener);
+      }
+    } catch (e) {
+      log('Storage listener error:', e);
+    }
     
     // Set up observer to inject into the "More" 3-dot dropdown when it opens
     UiRenderer.setupDropdownObserver(username, !!cachedData);
@@ -72,17 +78,23 @@
     // 1. First, setup a UI rendering loop for the details page
     let cachedData = await LecStorage.getExperience(username);
     
-    if (currentStorageListener) {
-      chrome.storage.onChanged.removeListener(currentStorageListener);
-    }
-    
-    currentStorageListener = (changes, namespace) => {
-      if (namespace === 'local' && changes[`lec_exp_${username}`]) {
-        cachedData = changes[`lec_exp_${username}`].newValue;
-        log('Cache dynamically updated from background fetch on details page!');
+    try {
+      if (currentStorageListener) {
+        chrome.storage.onChanged.removeListener(currentStorageListener);
       }
-    };
-    chrome.storage.onChanged.addListener(currentStorageListener);
+      
+      currentStorageListener = (changes, namespace) => {
+        if (namespace === 'local' && changes[`lec_exp_${username}`]) {
+          cachedData = changes[`lec_exp_${username}`].newValue;
+          log('Cache dynamically updated from background fetch on details page!');
+        }
+      };
+      if (chrome.runtime?.id) {
+        chrome.storage.onChanged.addListener(currentStorageListener);
+      }
+    } catch (e) {
+      log('Storage listener error:', e);
+    }
     
     const renderUi = () => {
       if (cachedData) {
