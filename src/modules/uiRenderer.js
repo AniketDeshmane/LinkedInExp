@@ -4,12 +4,30 @@
  */
 
 window.UiRenderer = {
-  findExperienceHeader() {
-    const headers = Array.from(document.querySelectorAll('h2, h1'));
-    for (const header of headers) {
-      const text = header.textContent.replace(/\d+ yrs?.*mos?/g, '').trim().toLowerCase();
-      if (text.includes('experience') && !text.includes('volunteering')) {
-        return header;
+  getInjectionAnchors() {
+    const isDetails = window.location.pathname.includes('/details/experience');
+    
+    if (isDetails) {
+      const container = document.querySelector('main .pvs-header__container') || document.querySelector('.pvs-list__container .pvs-header__container') || document.querySelector('main header');
+      if (container) {
+        return {
+          btnContainer: container.querySelector('.pvs-header__left-v2') || container,
+          rowContainer: container.parentElement,
+          rowInsertBefore: container.nextSibling
+        };
+      }
+    } else {
+      const headers = Array.from(document.querySelectorAll('h2, h1'));
+      for (const header of headers) {
+        const text = header.textContent.replace(/\d+ yrs?.*mos?/g, '').trim().toLowerCase();
+        if (text.includes('experience') && !text.includes('volunteering')) {
+          const btnContainer = header.parentElement;
+          return {
+            btnContainer: btnContainer,
+            rowContainer: btnContainer.parentElement,
+            rowInsertBefore: btnContainer.nextSibling
+          };
+        }
       }
     }
     return null;
@@ -18,21 +36,20 @@ window.UiRenderer = {
   injectCalculateButton(username) {
     let injected = false;
     
-    // Find the Experience section header
-    const h2 = this.findExperienceHeader();
+    // Find the Experience section anchors
+    const anchors = this.getInjectionAnchors();
     
-    if (h2) {
-      const headerContainer = h2.parentElement;
-      const flexRow = headerContainer;
+    if (anchors) {
+      const { btnContainer, rowContainer } = anchors;
       
-      const existingBtn = headerContainer.querySelector('.lec-action-btn-exp');
+      const existingBtn = btnContainer.querySelector('.lec-action-btn-exp');
       if (existingBtn) {
         if (existingBtn.dataset.username === username) {
           return true; // Already injected for THIS user
         }
         // Cleanup old user's UI
         existingBtn.remove();
-        const oldRow = flexRow.parentNode.querySelector('.lec-total-row');
+        const oldRow = rowContainer.querySelector('.lec-total-row');
         if (oldRow) oldRow.remove();
       }
       
@@ -69,7 +86,7 @@ window.UiRenderer = {
         }
       });
       
-      headerContainer.appendChild(btn);
+      btnContainer.appendChild(btn);
       injected = true;
     }
     return injected;
@@ -77,21 +94,24 @@ window.UiRenderer = {
 
   injectCachedExperience(username, data) {
     let injected = false;
-    const h2 = this.findExperienceHeader();
-    if (h2) {
-      const headerContainer = h2.parentElement;
-      const flexRow = headerContainer;
+    const anchors = this.getInjectionAnchors();
+    if (anchors) {
+      const { btnContainer, rowContainer, rowInsertBefore } = anchors;
+      
+      const existingRow = rowContainer.querySelector('.lec-total-row');
+      if (existingRow) {
+        if (existingRow.dataset.username === username) return true; // Already injected
+        existingRow.remove(); // Cleanup old user's UI
+      }
       
       // Cleanup UI from previous profiles (SPA navigations)
-      const existingBtn = headerContainer.querySelector('.lec-action-btn-exp');
+      const existingBtn = btnContainer.querySelector('.lec-action-btn-exp');
       if (existingBtn && existingBtn.dataset.username !== username) {
         existingBtn.remove();
-        const oldRow = flexRow.parentNode.querySelector('.lec-total-row');
-        if (oldRow) oldRow.remove();
       }
       
       // 1. Inject the button if not present
-      if (!headerContainer.querySelector('.lec-action-btn-exp')) {
+      if (!btnContainer.querySelector('.lec-action-btn-exp')) {
         const btn = document.createElement('button');
         btn.className = 'lec-action-btn-exp';
         btn.dataset.username = username;
@@ -111,19 +131,28 @@ window.UiRenderer = {
           e.preventDefault();
           btn.querySelector('span').textContent = 'Loading...';
           btn.disabled = true;
-          await LecStorage.setAutoCalculateIntent(username);
-          window.location.href = window.location.origin + '/in/' + username + '/details/experience/';
+          
+          const targetUrl = window.location.origin + '/in/' + username + '/details/experience/';
+          const isDetailsPage = window.location.href.split('?')[0].replace(/\/$/, '') === targetUrl.replace(/\/$/, '');
+          
+          await LecStorage.setAutoCalculateIntent(username, isDetailsPage ? 'details' : 'main');
+          
+          if (isDetailsPage) {
+            window.location.reload();
+          } else {
+            window.location.href = targetUrl;
+          }
         });
         
-        headerContainer.appendChild(btn);
+        btnContainer.appendChild(btn);
       }
       
       // 2. Inject the "Total experience: X" row
-      // We insert it immediately after the flex container that holds the header.
       
-      if (flexRow && !flexRow.parentNode.querySelector('.lec-total-row')) {
+      if (!rowContainer.querySelector('.lec-total-row')) {
         const totalRow = document.createElement('div');
         totalRow.className = 'lec-total-row';
+        totalRow.dataset.username = username;
         totalRow.style.cssText = 'background-color: #f3f2ef; padding: 12px 24px; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; margin: 0; width: 100%; box-sizing: border-box;';
         
         const totalText = document.createElement('p');
@@ -132,8 +161,8 @@ window.UiRenderer = {
         
         totalRow.appendChild(totalText);
         
-        flexRow.parentNode.insertBefore(totalRow, flexRow.nextSibling);
-      console.log('[LEC UI]', 'Injected total experience row after flex row');
+        rowContainer.insertBefore(totalRow, rowInsertBefore);
+        console.log('[LEC UI]', 'Injected total experience row after header');
       }
       
       injected = true;
