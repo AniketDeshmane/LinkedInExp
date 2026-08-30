@@ -36,10 +36,6 @@ window.UiRenderer = {
               totalMonths: result.totalMonths,
               rolesFound: scrapeResult.count
             });
-            
-            if (!isDetailsPage) {
-               window.UiRenderer.seekAndScrollToExperience();
-            }
           }
         }
       }
@@ -81,51 +77,6 @@ window.UiRenderer = {
       }
     }
     return null;
-  },
-
-  seekAndScrollToExperience() {
-    let scrollAttempts = 0;
-    let foundActivity = false;
-    const scrollStep = window.innerHeight * 0.3; // Scroll 30% of viewport
-    
-    const seekInterval = setInterval(() => {
-      const headers = Array.from(document.querySelectorAll('h2'));
-      
-      // 1. Look for the ultimate goal: Experience
-      const expH2 = headers.find(el => {
-        const text = el.textContent.toLowerCase();
-        return text.includes('experience') && !text.includes('volunteering');
-      });
-      
-      if (expH2) {
-        clearInterval(seekInterval);
-        const rect = expH2.getBoundingClientRect();
-        const absoluteY = rect.top + window.scrollY - 150; // 150px offset for sticky header
-        window.scrollTo({ top: absoluteY, behavior: 'smooth' });
-        console.log('[LEC UI]', 'Seek-and-scroll found the Experience header and aligned it!');
-        return;
-      }
-      
-      // 2. If not found, look for Activity as an intermediate waypoint
-      if (!foundActivity) {
-        const activityH2 = headers.find(el => el.textContent.trim().toLowerCase() === 'activity');
-        if (activityH2) {
-          foundActivity = true;
-          activityH2.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          console.log('[LEC UI]', 'Found Activity section, scrolling to it to trigger Experience lazy-load...');
-          return; 
-        }
-      }
-      
-      // 3. If neither is found yet, scroll 30% down
-      window.scrollBy({ top: scrollStep, behavior: 'smooth' });
-      scrollAttempts++;
-      
-      if (scrollAttempts > 40) {
-         clearInterval(seekInterval);
-         console.log('[LEC UI]', 'Seek-and-scroll gave up.');
-      }
-    }, 300);
   },
 
   injectCalculateButton(username) {
