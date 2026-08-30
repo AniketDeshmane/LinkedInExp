@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LinkedIn Experience Calculator",
   "description": "Calculates total cumulative work experience and career start date for any LinkedIn profile, with overlapping-role deduplication.",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "permissions": [
     "activeTab",
     "cookies",
