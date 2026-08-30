@@ -120,14 +120,14 @@
         // 5. Navigate back to the main profile page and set scroll intent
         log('Calculation complete. Redirecting back to main profile...');
         sessionStorage.setItem('lec_scroll_intent', 'true');
-        window.location.href = window.location.origin + '/in/' + username + '/';
+        window.location.href = window.location.origin + '/in/' + username + '/#:~:text=Activity';
       }
     } else {
       log('No parseable date ranges found.');
       UiRenderer.showSuccessToast({ display: 'No experience found' });
       // Redirect back even on failure so they don't get stuck
       sessionStorage.setItem('lec_scroll_intent', 'true');
-      window.location.href = window.location.origin + '/in/' + username + '/';
+      window.location.href = window.location.origin + '/in/' + username + '/#:~:text=Activity';
     }
   }
 
