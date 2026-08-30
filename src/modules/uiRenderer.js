@@ -129,21 +129,6 @@ window.UiRenderer = {
       }
       
       injected = true;
-      
-      // Auto-scroll to Experience section if we just returned from calculating
-      if (sessionStorage.getItem('lec_scroll_intent') === 'true') {
-        sessionStorage.removeItem('lec_scroll_intent');
-        
-        // Use an aggressive polling scroll to defeat LinkedIn's SPA layout jumping
-        let scrollAttempts = 0;
-        const scrollPoller = setInterval(() => {
-          h2.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          scrollAttempts++;
-          if (scrollAttempts > 4) {
-            clearInterval(scrollPoller);
-          }
-        }, 600);
-      }
     }
     
     return injected;

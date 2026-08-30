@@ -27,6 +27,40 @@
     // Check if we have cached data
     const cachedData = await LecStorage.getExperience(username);
     
+    // Check if we need to auto-scroll (we just returned from calculating)
+    if (sessionStorage.getItem('lec_scroll_intent') === 'true') {
+      sessionStorage.removeItem('lec_scroll_intent');
+      log('Executing seek-and-scroll to find lazy-loaded Experience section...');
+      
+      let scrollAttempts = 0;
+      const seekInterval = setInterval(() => {
+        const headers = Array.from(document.querySelectorAll('h2'));
+        const h2 = headers.find(el => {
+          const text = el.textContent.toLowerCase();
+          return text.includes('experience') && !text.includes('volunteering');
+        });
+        
+        if (h2) {
+          // Found it! Position it nicely and stop seeking
+          clearInterval(seekInterval);
+          const rect = h2.getBoundingClientRect();
+          const absoluteY = rect.top + window.scrollY - 150; // 150px offset for sticky header
+          window.scrollTo({ top: absoluteY, behavior: 'smooth' });
+          log('Seek-and-scroll found the header and aligned it!');
+        } else {
+          // Not found yet, scroll down a bit to force LinkedIn to render it
+          window.scrollBy(0, 600);
+          scrollAttempts++;
+          
+          // Failsafe: stop if we can't find it after 20 attempts
+          if (scrollAttempts > 20) {
+             clearInterval(seekInterval);
+             log('Seek-and-scroll gave up.');
+          }
+        }
+      }, 250);
+    }
+    
     // Attempt injection persistently because LinkedIn lazy-loads the DOM
     if (injectionInterval) clearInterval(injectionInterval);
     
@@ -36,11 +70,6 @@
         injected = UiRenderer.injectCachedExperience(username, cachedData);
       } else {
         injected = UiRenderer.injectCalculateButton(username);
-      }
-      
-      if (injected) {
-        // We do NOT clear the interval here because LinkedIn React might re-render 
-        // the page and destroy our button. Continuing to check ensures it stays.
       }
     }, 1000);
   }
