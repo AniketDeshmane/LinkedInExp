@@ -22,11 +22,10 @@ window.UiRenderer = {
         const text = header.textContent.replace(/\d+ yrs?.*mos?/g, '').trim().toLowerCase();
         if (text.includes('experience') && !text.includes('volunteering')) {
           const btnContainer = header.parentElement;
-          const mainHeaderContainer = btnContainer.closest('.pvs-header__container') || btnContainer.parentElement;
           return {
             btnContainer: btnContainer,
-            rowContainer: mainHeaderContainer.parentElement,
-            rowInsertBefore: mainHeaderContainer.nextSibling
+            rowContainer: btnContainer.parentElement,
+            rowInsertBefore: btnContainer.nextSibling
           };
         }
       }
