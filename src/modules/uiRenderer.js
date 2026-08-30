@@ -22,10 +22,11 @@ window.UiRenderer = {
         const text = header.textContent.replace(/\d+ yrs?.*mos?/g, '').trim().toLowerCase();
         if (text.includes('experience') && !text.includes('volunteering')) {
           const btnContainer = header.parentElement;
+          const mainHeaderContainer = btnContainer.closest('.pvs-header__container') || btnContainer.parentElement;
           return {
             btnContainer: btnContainer,
-            rowContainer: btnContainer.parentElement,
-            rowInsertBefore: btnContainer.nextSibling
+            rowContainer: mainHeaderContainer.parentElement,
+            rowInsertBefore: mainHeaderContainer.nextSibling
           };
         }
       }
@@ -147,15 +148,12 @@ window.UiRenderer = {
                   totalMonths: result.totalMonths,
                   rolesFound: scrapeResult.count
                 });
-                
-                window.UiRenderer.showSuccessToast(result);
-                
                 if (!isDetailsPage) {
                    window.UiRenderer.seekAndScrollToExperience();
                 }
               }
             } else {
-              window.UiRenderer.showSuccessToast({ display: 'No experience found' });
+              // Handle no experience found if needed
             }
           }
         } catch (err) {
@@ -237,15 +235,12 @@ window.UiRenderer = {
                     totalMonths: result.totalMonths,
                     rolesFound: scrapeResult.count
                   });
-                  
-                  window.UiRenderer.showSuccessToast(result);
-                  
                   if (!isDetailsPage) {
                      window.UiRenderer.seekAndScrollToExperience();
                   }
                 }
               } else {
-                window.UiRenderer.showSuccessToast({ display: 'No experience found' });
+                // Handle no experience found if needed
               }
             }
           } catch (err) {
