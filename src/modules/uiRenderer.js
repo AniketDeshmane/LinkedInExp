@@ -47,8 +47,8 @@ window.UiRenderer = {
       btn.addEventListener('mouseleave', () => btn.style.backgroundColor = 'transparent');
       
       btn.innerHTML = `
-        <svg style="width:16px;height:16px;" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-          <path d="M14 9H9v5H7V9H2V7h5V2h2v5h5z"></path>
+        <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 13c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm1.65 7.35l-2.15-2.15V14h1v1.79l1.85 1.85-.7.71zM18 11c1.49 0 2.87.47 4 1.26V8c0-1.11-.89-2-2-2h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2v11c0 1.11.89 2 2 2h8.15c-.09-.32-.15-.65-.15-1 0-3.87 3.13-7 7-7zm-8-7h4v2h-4V4z"></path>
         </svg>
         <span>Calculate experience</span>
       `;
@@ -184,6 +184,9 @@ window.UiRenderer = {
         li.setAttribute('role', 'menuitem');
         
         const buttonText = hasCache ? 'Recalculate total experience' : 'Calculate total experience';
+        const svgPath = hasCache 
+          ? '<path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"></path>'
+          : '<path d="M18 13c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm1.65 7.35l-2.15-2.15V14h1v1.79l1.85 1.85-.7.71zM18 11c1.49 0 2.87.47 4 1.26V8c0-1.11-.89-2-2-2h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2v11c0 1.11.89 2 2 2h8.15c-.09-.32-.15-.65-.15-1 0-3.87 3.13-7 7-7zm-8-7h4v2h-4V4z"></path>';
         
         // Replicate LinkedIn's exact item styling. Updated color to 0.75 to match native options.
         li.style.cssText = 'display: flex; align-items: center; cursor: pointer; padding: 10px 16px; color: rgba(0,0,0,0.75); font-weight: 600; font-size: 1.4rem; transition: background-color 0.15s; width: 100%; box-sizing: border-box;';
@@ -203,7 +206,7 @@ window.UiRenderer = {
         li.innerHTML = `
           <div class="lec-dropdown-icon" style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 12px; color: rgba(0,0,0,0.75); transition: color 0.15s;">
             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 24px; height: 24px;">
-              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"></path>
+              ${svgPath}
             </svg>
           </div>
           <span style="font-size: 1.4rem; font-weight: 600;">${buttonText}</span>
