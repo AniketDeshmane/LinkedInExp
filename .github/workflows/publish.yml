@@ -1,0 +1,87 @@
+name: Publish to Chrome Web Store
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Get version from manifest
+        id: version
+        run: |
+          if [ ! -f "manifest.json" ]; then
+            echo "::error::manifest.json not found"
+            exit 1
+          fi
+          VERSION=$(jq -r '.version' manifest.json)
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "## Chrome Extension Release 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "Building and publishing version **$VERSION**" >> $GITHUB_STEP_SUMMARY
+
+      - name: Create Extension ZIP
+        run: |
+          # Create zip excluding unnecessary files (.git, .github, node_modules, etc.)
+          zip -r extension.zip manifest.json icons/ src/ styles/ README.md -x "*.git*" "*node_modules*" "*.github*" ".*"
+          echo "Extension packed successfully into extension.zip" >> $GITHUB_STEP_SUMMARY
+          
+      - name: Upload and Publish to Chrome Web Store
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+        run: |
+          # 1. Get Access Token
+          echo "Getting access token..."
+          TOKEN_RESPONSE=$(curl -s "https://oauth2.googleapis.com/token" \
+            -d "client_id=$CLIENT_ID&client_secret=$CLIENT_SECRET&refresh_token=$REFRESH_TOKEN&grant_type=refresh_token")
+          
+          ACCESS_TOKEN=$(echo "$TOKEN_RESPONSE" | jq -r '.access_token')
+          
+          if [ "$ACCESS_TOKEN" == "null" ] || [ -z "$ACCESS_TOKEN" ]; then
+            echo "::error::Failed to get access token"
+            echo "Error response: $TOKEN_RESPONSE"
+            exit 1
+          fi
+
+          # 2. Upload ZIP
+          echo "Uploading extension.zip to Chrome Web Store..."
+          UPLOAD_RESPONSE=$(curl -s "https://www.googleapis.com/upload/chromewebstore/v1.1/items/$EXTENSION_ID" \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "x-goog-api-version: 2" \
+            -X PUT \
+            -T extension.zip)
+          
+          UPLOAD_STATUS=$(echo "$UPLOAD_RESPONSE" | jq -r '.uploadState')
+          
+          if [ "$UPLOAD_STATUS" != "SUCCESS" ]; then
+            echo "::error::Upload failed"
+            echo "Error response: $UPLOAD_RESPONSE"
+            exit 1
+          fi
+          echo "✅ Upload successful!" >> $GITHUB_STEP_SUMMARY
+
+          # 3. Publish Extension
+          echo "Publishing extension..."
+          PUBLISH_RESPONSE=$(curl -s "https://www.googleapis.com/chromewebstore/v1.1/items/$EXTENSION_ID/publish" \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "x-goog-api-version: 2" \
+            -H "Content-Length: 0" \
+            -X POST)
+            
+          PUBLISH_STATUS=$(echo "$PUBLISH_RESPONSE" | jq -r '.status[0]')
+          
+          if [ "$PUBLISH_STATUS" != "OK" ]; then
+            echo "::error::Publish failed"
+            echo "Error response: $PUBLISH_RESPONSE"
+            exit 1
+          fi
+          
+          echo "✅ Publish successful!" >> $GITHUB_STEP_SUMMARY

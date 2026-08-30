@@ -99,14 +99,35 @@
   async function handleDetailsPage(username) {
     log('On details page for:', username);
     
-    // Check if the user arrived here by clicking our Calculate button
-    const shouldCalculate = await LecStorage.checkAndClearIntent(username);
-    if (!shouldCalculate) {
-      log('No calculation intent found. Doing nothing.');
+    // 1. First, setup a UI rendering loop for the details page
+    const renderUi = async () => {
+      const cachedData = await LecStorage.getExperience(username);
+      if (cachedData) {
+        UiRenderer.injectCachedExperience(username, cachedData);
+      } else {
+        UiRenderer.injectCalculateButton(username);
+      }
+    };
+    
+    // Initial render
+    renderUi();
+    
+    // Setup interval to keep UI alive (React might overwrite it)
+    if (injectionInterval) clearInterval(injectionInterval);
+    injectionInterval = setInterval(() => {
+      if (!document.querySelector(`[data-username="${username}"]`)) {
+        renderUi();
+      }
+    }, 1000);
+    
+    // 2. Check if the user arrived here by clicking our Calculate button
+    const intentResult = await LecStorage.checkAndClearIntent(username);
+    if (!intentResult) {
+      log('No calculation intent found. Just showing UI.');
       return;
     }
     
-    log('Intent found! Starting calculation flow...');
+    log('Intent found! Starting calculation flow...', intentResult.source);
     
     // 1. Auto-scroll to load all DOM nodes
     await DomScraper.autoScrollDetailsPage();
@@ -134,17 +155,31 @@
           rolesFound: scrapeResult.count
         });
         
-        // 5. Navigate back to the main profile page and set scroll intent
-        log('Calculation complete. Redirecting back to main profile...');
-        sessionStorage.setItem('lec_scroll_intent', 'true');
-        window.location.href = window.location.origin + '/in/' + username + '/';
+        UiRenderer.showSuccessToast(result);
+        
+        if (intentResult.source === 'main') {
+          // Navigate back to the main profile page and set scroll intent
+          log('Calculation complete. Redirecting back to main profile...');
+          sessionStorage.setItem('lec_scroll_intent', 'true');
+          setTimeout(() => {
+            window.location.href = window.location.origin + '/in/' + username + '/';
+          }, 1500);
+        } else {
+          // If triggered from details page, just stay here and the interval will render the UI
+          log('Calculation complete. Staying on details page.');
+        }
       }
     } else {
       log('No parseable date ranges found.');
       UiRenderer.showSuccessToast({ display: 'No experience found' });
-      // Redirect back even on failure so they don't get stuck
-      sessionStorage.setItem('lec_scroll_intent', 'true');
-      window.location.href = window.location.origin + '/in/' + username + '/';
+      
+      if (intentResult.source === 'main') {
+        // Redirect back even on failure so they don't get stuck
+        sessionStorage.setItem('lec_scroll_intent', 'true');
+        setTimeout(() => {
+          window.location.href = window.location.origin + '/in/' + username + '/';
+        }, 1500);
+      }
     }
   }
 

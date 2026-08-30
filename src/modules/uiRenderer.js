@@ -5,11 +5,11 @@
 
 window.UiRenderer = {
   findExperienceHeader() {
-    const headers = Array.from(document.querySelectorAll('h2'));
-    for (const h2 of headers) {
-      const text = h2.textContent.replace(/\d+ yrs?.*mos?/g, '').trim().toLowerCase();
+    const headers = Array.from(document.querySelectorAll('h2, h1'));
+    for (const header of headers) {
+      const text = header.textContent.replace(/\d+ yrs?.*mos?/g, '').trim().toLowerCase();
       if (text.includes('experience') && !text.includes('volunteering')) {
-        return h2;
+        return header;
       }
     }
     return null;
@@ -57,8 +57,16 @@ window.UiRenderer = {
         e.preventDefault();
         btn.querySelector('span').textContent = 'Loading...';
         btn.disabled = true;
-        await LecStorage.setAutoCalculateIntent(username);
-        window.location.href = window.location.origin + '/in/' + username + '/details/experience/';
+        const targetUrl = window.location.origin + '/in/' + username + '/details/experience/';
+        const isDetailsPage = window.location.href.split('?')[0].replace(/\/$/, '') === targetUrl.replace(/\/$/, '');
+        
+        await LecStorage.setAutoCalculateIntent(username, isDetailsPage ? 'details' : 'main');
+        
+        if (isDetailsPage) {
+          window.location.reload();
+        } else {
+          window.location.href = targetUrl;
+        }
       });
       
       headerContainer.appendChild(btn);
@@ -267,7 +275,7 @@ window.UiRenderer = {
           e.preventDefault();
           e.stopPropagation();
           li.querySelector('span').textContent = 'Loading...';
-          await LecStorage.setAutoCalculateIntent(username);
+          await LecStorage.setAutoCalculateIntent(username, 'main');
           window.location.href = window.location.origin + '/in/' + username + '/details/experience/';
         });
         

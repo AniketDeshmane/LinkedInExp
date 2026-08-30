@@ -40,26 +40,31 @@ window.LecStorage = {
   /**
    * Set intent to auto-calculate when reaching the details page
    * @param {string} username 
+   * @param {string} source - Where the calculation was triggered from (e.g., 'main' or 'details')
    */
-  async setAutoCalculateIntent(username) {
+  async setAutoCalculateIntent(username, source = 'main') {
     return new Promise((resolve) => {
-      chrome.storage.local.set({ lec_intent: username }, () => resolve());
+      chrome.storage.local.set({ 
+        lec_intent: username,
+        lec_intent_source: source
+      }, () => resolve());
     });
   },
 
   /**
    * Check if we should auto-calculate for the given username, then clear the intent
    * @param {string} username 
-   * @returns {boolean}
+   * @returns {Object|null} - Returns { source } if intent matches, null otherwise
    */
   async checkAndClearIntent(username) {
     return new Promise((resolve) => {
-      chrome.storage.local.get(['lec_intent'], (result) => {
+      chrome.storage.local.get(['lec_intent', 'lec_intent_source'], (result) => {
         const intentMatch = result.lec_intent === username;
         if (intentMatch) {
-          chrome.storage.local.remove('lec_intent', () => resolve(true));
+          const source = result.lec_intent_source || 'main';
+          chrome.storage.local.remove(['lec_intent', 'lec_intent_source'], () => resolve({ source }));
         } else {
-          resolve(false);
+          resolve(null);
         }
       });
     });
