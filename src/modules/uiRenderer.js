@@ -4,6 +4,56 @@
  */
 
 window.UiRenderer = {
+  async executeBackgroundCalculation(username, buttonElement, defaultText) {
+    if (buttonElement) {
+      const span = buttonElement.querySelector('span');
+      if (span) span.textContent = 'Loading...';
+      buttonElement.disabled = true;
+    }
+    
+    try {
+      const isDetailsPage = window.location.pathname.includes('/details/experience');
+      let scrapeResult;
+      
+      if (isDetailsPage) {
+        scrapeResult = await window.DomScraper.scrapeExperience();
+      } else {
+        scrapeResult = await window.DomScraper.fetchExperienceBackground(username);
+      }
+      
+      if (scrapeResult && scrapeResult.dateRanges) {
+        const parsedRanges = scrapeResult.dateRanges
+          .map(r => window.DateParser.parseDateRange(r))
+          .filter(r => r !== null);
+          
+        if (parsedRanges.length > 0) {
+          const result = window.IntervalEngine.processExperienceRanges(parsedRanges);
+          if (result) {
+            await window.LecStorage.saveExperience(username, {
+              years: result.years,
+              display: result.display,
+              careerStartFormatted: result.careerStartFormatted,
+              totalMonths: result.totalMonths,
+              rolesFound: scrapeResult.count
+            });
+            
+            if (!isDetailsPage) {
+               window.UiRenderer.seekAndScrollToExperience();
+            }
+          }
+        }
+      }
+    } catch (err) {
+       console.error('[LEC UI] Error calculating:', err);
+    } finally {
+      if (buttonElement) {
+        const span = buttonElement.querySelector('span');
+        if (span) span.textContent = defaultText;
+        buttonElement.disabled = false;
+      }
+    }
+  },
+
   getInjectionAnchors() {
     const isDetails = window.location.pathname.includes('/details/experience');
     
@@ -118,50 +168,8 @@ window.UiRenderer = {
       
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
-        btn.querySelector('span').textContent = 'Loading...';
-        btn.disabled = true;
-        
-        try {
-          const isDetailsPage = window.location.pathname.includes('/details/experience');
-          let scrapeResult;
-          
-          if (isDetailsPage) {
-            // Wait a moment for DOM to settle if needed, then just scrape what's already here!
-            scrapeResult = await window.DomScraper.scrapeExperience();
-          } else {
-            // We are on the main profile. Fetch the details page in the background!
-            scrapeResult = await window.DomScraper.fetchExperienceBackground(username);
-          }
-          
-          if (scrapeResult && scrapeResult.dateRanges) {
-            const parsedRanges = scrapeResult.dateRanges
-              .map(r => window.DateParser.parseDateRange(r))
-              .filter(r => r !== null);
-              
-            if (parsedRanges.length > 0) {
-              const result = window.IntervalEngine.processExperienceRanges(parsedRanges);
-              if (result) {
-                await window.LecStorage.saveExperience(username, {
-                  years: result.years,
-                  display: result.display,
-                  careerStartFormatted: result.careerStartFormatted,
-                  totalMonths: result.totalMonths,
-                  rolesFound: scrapeResult.count
-                });
-                if (!isDetailsPage) {
-                   window.UiRenderer.seekAndScrollToExperience();
-                }
-              }
-            } else {
-              // Handle no experience found if needed
-            }
-          }
-        } catch (err) {
-           console.error('[LEC UI] Error calculating:', err);
-        } finally {
-           btn.querySelector('span').textContent = 'Recalculate';
-           btn.disabled = false;
-        }
+        e.stopPropagation();
+        await window.UiRenderer.executeBackgroundCalculation(username, btn, 'Calculate');
       });
       
       btnContainer.appendChild(btn);
@@ -209,48 +217,8 @@ window.UiRenderer = {
         
         btn.addEventListener('click', async (e) => {
           e.preventDefault();
-          btn.querySelector('span').textContent = 'Loading...';
-          btn.disabled = true;
-          
-          try {
-            const isDetailsPage = window.location.pathname.includes('/details/experience');
-            let scrapeResult;
-            
-            if (isDetailsPage) {
-              scrapeResult = await window.DomScraper.scrapeExperience();
-            } else {
-              scrapeResult = await window.DomScraper.fetchExperienceBackground(username);
-            }
-            
-            if (scrapeResult && scrapeResult.dateRanges) {
-              const parsedRanges = scrapeResult.dateRanges
-                .map(r => window.DateParser.parseDateRange(r))
-                .filter(r => r !== null);
-                
-              if (parsedRanges.length > 0) {
-                const result = window.IntervalEngine.processExperienceRanges(parsedRanges);
-                if (result) {
-                  await window.LecStorage.saveExperience(username, {
-                    years: result.years,
-                    display: result.display,
-                    careerStartFormatted: result.careerStartFormatted,
-                    totalMonths: result.totalMonths,
-                    rolesFound: scrapeResult.count
-                  });
-                  if (!isDetailsPage) {
-                     window.UiRenderer.seekAndScrollToExperience();
-                  }
-                }
-              } else {
-                // Handle no experience found if needed
-              }
-            }
-          } catch (err) {
-             console.error('[LEC UI] Error calculating:', err);
-          } finally {
-             btn.querySelector('span').textContent = 'Recalculate';
-             btn.disabled = false;
-          }
+          e.stopPropagation();
+          await window.UiRenderer.executeBackgroundCalculation(username, btn, 'Recalculate');
         });
         
         btnContainer.appendChild(btn);
@@ -412,9 +380,8 @@ window.UiRenderer = {
         li.addEventListener('click', async (e) => {
           e.preventDefault();
           e.stopPropagation();
-          li.querySelector('span').textContent = 'Loading...';
-          await LecStorage.setAutoCalculateIntent(username, 'main');
-          window.location.href = window.location.origin + '/in/' + username + '/details/experience/';
+          // Provide li as the buttonElement, it will look for 'span' and update text
+          await window.UiRenderer.executeBackgroundCalculation(username, li, buttonText);
         });
         
         // User requested to add it to the FIRST position
