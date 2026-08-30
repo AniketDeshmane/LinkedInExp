@@ -162,7 +162,22 @@ window.UiRenderer = {
     
     const svgIcon = `<svg style="width:16px;height:16px;margin-right:4px;color:rgba(0,0,0,0.6);" viewBox="0 0 24 24" fill="currentColor"><path d="M18 13c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm1.65 7.35l-2.15-2.15V14h1v1.79l1.85 1.85-.7.71zM18 11c1.49 0 2.87.47 4 1.26V8c0-1.11-.89-2-2-2h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2v11c0 1.11.89 2 2 2h8.15c-.09-.32-.15-.65-.15-1 0-3.87 3.13-7 7-7zm-8-7h4v2h-4V4z"></path></svg>`;
     
-    const formattedText = `Total Experience: ${data.years} years ${data.months} months`;
+    let formattedText = 'Total Experience: ';
+    if (data.totalMonths) {
+        const wholeYears = Math.floor(data.totalMonths / 12);
+        const remMonths = data.totalMonths % 12;
+        const parts = [];
+        if (wholeYears > 0) parts.push(`${wholeYears} ${wholeYears === 1 ? 'year' : 'years'}`);
+        if (remMonths > 0) parts.push(`${remMonths} ${remMonths === 1 ? 'month' : 'months'}`);
+        if (parts.length === 0) parts.push('0 months');
+        formattedText += parts.join(' ');
+    } else if (data.display) {
+        // Fallback for older cache formats (e.g., "18 yrs 10 mos" -> "18 years 10 months")
+        formattedText += data.display.replace(/yrs?/g, 'years').replace(/mos?/g, 'months');
+    } else {
+        // Absolute fallback
+        formattedText += `${data.years} years`;
+    }
     
     expDiv.innerHTML = `${svgIcon}<span style="font-weight: 400; line-height: 1.5;">${formattedText}</span><span aria-hidden="true" style="margin-left: 4px;">·</span>`;
     
