@@ -1,4 +1,4 @@
-﻿/**
+/**
  * domScraper.js
  * Handles extracting dates from the DOM and auto-scrolling on the details page.
  */
@@ -67,5 +67,56 @@ window.DomScraper = {
       
     const dateRanges = this.extractDateRanges(mainContent);
     return { dateRanges, count: dateRanges.length, source: 'DOM' };
+  },
+
+  /**
+   * Fetches the details page in the background and extracts dates from its HTML.
+   * This avoids visible redirection and auto-scrolling.
+   */
+  async fetchExperienceBackground(username) {
+    try {
+      console.log(`[LEC] Fetching experience in background for ${username}...`);
+      const targetUrl = window.location.origin + '/in/' + username + '/details/experience/';
+      const response = await fetch(targetUrl, {
+        headers: {
+          'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+          'accept-language': 'en-US,en;q=0.9'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const html = await response.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      
+      const mainContent = doc.querySelector('main') || doc.body;
+      const dateRanges = this.extractDateRanges(mainContent);
+      
+      // Look into code tags for JSON fallback if HTML is sparse
+      if (dateRanges.length === 0) {
+        console.log('[LEC] HTML fallback: looking into embedded code tags...');
+        const codeTags = Array.from(doc.querySelectorAll('code'));
+        for (const tag of codeTags) {
+          try {
+            const text = tag.textContent.trim();
+            if (text.includes('urn:li:fsd_profile:') && text.includes('timePeriod')) {
+               // We could parse JSON here if needed, but let's stick to regex on the JSON string!
+               const jsonDateRanges = this.extractDateRanges({ textContent: text });
+               if (jsonDateRanges.length > 0) {
+                 return { dateRanges: jsonDateRanges, count: jsonDateRanges.length, source: 'Background-JSON' };
+               }
+            }
+          } catch(e) {}
+        }
+      }
+      
+      return { dateRanges, count: dateRanges.length, source: 'Background-HTML' };
+    } catch (e) {
+      console.error('[LEC] Background fetch failed:', e);
+      return { dateRanges: [], count: 0, source: 'Error' };
+    }
   }
 };
