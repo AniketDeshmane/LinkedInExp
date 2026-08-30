@@ -30,35 +30,52 @@
     // Check if we need to auto-scroll (we just returned from calculating)
     if (sessionStorage.getItem('lec_scroll_intent') === 'true') {
       sessionStorage.removeItem('lec_scroll_intent');
-      log('Executing seek-and-scroll to find lazy-loaded Experience section...');
+      log('Executing seek-and-scroll to find lazy-loaded sections...');
       
       let scrollAttempts = 0;
+      let foundActivity = false;
+      const scrollStep = window.innerHeight * 0.3; // Scroll 30% of viewport
+      
       const seekInterval = setInterval(() => {
         const headers = Array.from(document.querySelectorAll('h2'));
-        const h2 = headers.find(el => {
+        
+        // 1. Look for the ultimate goal: Experience
+        const expH2 = headers.find(el => {
           const text = el.textContent.toLowerCase();
           return text.includes('experience') && !text.includes('volunteering');
         });
         
-        if (h2) {
-          // Found it! Position it nicely and stop seeking
+        if (expH2) {
+          // Found Experience! Snap to it and finish.
           clearInterval(seekInterval);
-          const rect = h2.getBoundingClientRect();
+          const rect = expH2.getBoundingClientRect();
           const absoluteY = rect.top + window.scrollY - 150; // 150px offset for sticky header
           window.scrollTo({ top: absoluteY, behavior: 'smooth' });
-          log('Seek-and-scroll found the header and aligned it!');
-        } else {
-          // Not found yet, scroll down a bit to force LinkedIn to render it
-          window.scrollBy(0, 600);
-          scrollAttempts++;
-          
-          // Failsafe: stop if we can't find it after 20 attempts
-          if (scrollAttempts > 20) {
-             clearInterval(seekInterval);
-             log('Seek-and-scroll gave up.');
+          log('Seek-and-scroll found the Experience header and aligned it!');
+          return;
+        }
+        
+        // 2. If not found, look for Activity as an intermediate waypoint
+        if (!foundActivity) {
+          const activityH2 = headers.find(el => el.textContent.trim().toLowerCase() === 'activity');
+          if (activityH2) {
+            foundActivity = true;
+            activityH2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            log('Found Activity section, scrolling to it to trigger Experience lazy-load...');
+            return; // Give LinkedIn a tick to render Experience before scrolling more
           }
         }
-      }, 250);
+        
+        // 3. If neither is found yet (or waiting for Experience to render), scroll 30% down
+        window.scrollBy({ top: scrollStep, behavior: 'smooth' });
+        scrollAttempts++;
+        
+        // Failsafe: stop if we can't find it after a long time
+        if (scrollAttempts > 40) {
+           clearInterval(seekInterval);
+           log('Seek-and-scroll gave up.');
+        }
+      }, 300);
     }
     
     // Set up observer to inject into the "More" 3-dot dropdown when it opens
@@ -120,14 +137,14 @@
         // 5. Navigate back to the main profile page and set scroll intent
         log('Calculation complete. Redirecting back to main profile...');
         sessionStorage.setItem('lec_scroll_intent', 'true');
-        window.location.href = window.location.origin + '/in/' + username + '/#:~:text=Activity';
+        window.location.href = window.location.origin + '/in/' + username + '/';
       }
     } else {
       log('No parseable date ranges found.');
       UiRenderer.showSuccessToast({ display: 'No experience found' });
       // Redirect back even on failure so they don't get stuck
       sessionStorage.setItem('lec_scroll_intent', 'true');
-      window.location.href = window.location.origin + '/in/' + username + '/#:~:text=Activity';
+      window.location.href = window.location.origin + '/in/' + username + '/';
     }
   }
 
