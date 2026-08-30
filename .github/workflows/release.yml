@@ -30,7 +30,7 @@ jobs:
 
       - name: Create Extension ZIP
         run: |
-          zip -r LinkedInExpCalculator.zip manifest.json src/ -x "*.git*" "*node_modules*" "*.github*" ".*"
+          zip -r LinkedInExpCalculator.zip manifest.json src/ icons/ styles/ -x "*.git*" "*node_modules*" "*.github*" ".*"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
