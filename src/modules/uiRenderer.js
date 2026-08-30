@@ -150,7 +150,7 @@ window.UiRenderer = {
     }, 8000);
   },
   
-  setupDropdownObserver(username) {
+  setupDropdownObserver(username, hasCache) {
     if (this._dropdownObserver) {
       this._dropdownObserver.disconnect();
     }
@@ -183,18 +183,30 @@ window.UiRenderer = {
         li.dataset.username = username;
         li.setAttribute('role', 'menuitem');
         
-        // Replicate LinkedIn's exact item styling
-        li.style.cssText = 'display: flex; align-items: center; cursor: pointer; padding: 10px 16px; color: rgba(0,0,0,0.6); font-weight: 600; font-size: 1.4rem; transition: background-color 0.15s; width: 100%; box-sizing: border-box;';
-        li.addEventListener('mouseenter', () => li.style.backgroundColor = '#f3f6f8');
-        li.addEventListener('mouseleave', () => li.style.backgroundColor = 'transparent');
+        const buttonText = hasCache ? 'Recalculate total experience' : 'Calculate total experience';
+        
+        // Replicate LinkedIn's exact item styling. Updated color to 0.75 to match native options.
+        li.style.cssText = 'display: flex; align-items: center; cursor: pointer; padding: 10px 16px; color: rgba(0,0,0,0.75); font-weight: 600; font-size: 1.4rem; transition: background-color 0.15s; width: 100%; box-sizing: border-box;';
+        li.addEventListener('mouseenter', () => {
+           li.style.backgroundColor = '#f3f6f8';
+           li.style.color = 'rgba(0,0,0,0.9)';
+           const iconDiv = li.querySelector('.lec-dropdown-icon');
+           if (iconDiv) iconDiv.style.color = 'rgba(0,0,0,0.9)';
+        });
+        li.addEventListener('mouseleave', () => {
+           li.style.backgroundColor = 'transparent';
+           li.style.color = 'rgba(0,0,0,0.75)';
+           const iconDiv = li.querySelector('.lec-dropdown-icon');
+           if (iconDiv) iconDiv.style.color = 'rgba(0,0,0,0.75)';
+        });
         
         li.innerHTML = `
-          <div style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 12px; color: rgba(0,0,0,0.6);">
+          <div class="lec-dropdown-icon" style="display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 12px; color: rgba(0,0,0,0.75); transition: color 0.15s;">
             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 24px; height: 24px;">
               <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"></path>
             </svg>
           </div>
-          <span style="font-size: 1.4rem; font-weight: 600;">Calculate total experience</span>
+          <span style="font-size: 1.4rem; font-weight: 600;">${buttonText}</span>
         `;
         
         li.addEventListener('click', async (e) => {
